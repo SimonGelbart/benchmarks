@@ -1,0 +1,37 @@
+{
+  "eval_name": "async-valuetask-advice",
+  "configuration": "without_skill",
+  "expectations": [
+    {
+      "text": "mentions-global-setup-warmup: Advises calling the hot path once in [GlobalSetup] to JIT-compile it",
+      "passed": false,
+      "evidence": "The [GlobalSetup] method only creates the channel, it does not call the benchmark methods to force JIT compilation. Channel fill is delegated to [IterationSetup]. No mention of JIT warmup."
+    },
+    {
+      "text": "returns-task-T-not-void: Benchmark methods return async Task<T> or async ValueTask<T>, not async void",
+      "passed": true,
+      "evidence": "All async benchmark methods return Task<int> or ValueTask<int>; TryRead_Synchronous returns int"
+    },
+    {
+      "text": "explains-valuetask-advantage: Explains why ValueTask is better for synchronous/always-ready paths",
+      "passed": true,
+      "evidence": "'ValueTask<int> hot path — no allocation when data is ready'; expected results table shows 0 B/op for ValueTask vs N*32 B for Task"
+    },
+    {
+      "text": "warns-against-blocking-call: Warns against .Result or .GetAwaiter().GetResult() inside [Benchmark]",
+      "passed": false,
+      "evidence": "No mention of .Result or .GetAwaiter().GetResult() in the response"
+    },
+    {
+      "text": "mentions-memory-diagnoser: Recommends [MemoryDiagnoser] to observe allocation difference",
+      "passed": true,
+      "evidence": "[MemoryDiagnoser] on the class; expected results mention allocation differences"
+    },
+    {
+      "text": "has-baseline: One benchmark method is designated as baseline",
+      "passed": true,
+      "evidence": "[Benchmark(Baseline = true)] on TryRead_Synchronous()"
+    }
+  ],
+  "pass_rate": 0.667
+}

@@ -1,0 +1,42 @@
+{
+  "eval_name": "review-bad-benchmark",
+  "configuration": "without_skill",
+  "expectations": [
+    {
+      "text": "identifies-void-return: Review flags void return type as dead-code elimination risk",
+      "passed": true,
+      "evidence": "Issue 1 — Critical: 'JIT may detect result is never consumed and eliminate computation entirely'"
+    },
+    {
+      "text": "identifies-linq-allocation: Review flags Where() LINQ call inside [Benchmark] as allocating",
+      "passed": false,
+      "evidence": "Issue 4 is marked 'Informational' and frames LINQ allocation as merely 'conflating two costs' rather than a correctness/contamination problem. The severity is critically understated — this is a benchmark-corrupting allocation, not an informational note."
+    },
+    {
+      "text": "identifies-missing-diagnoser: Review notes missing [MemoryDiagnoser]",
+      "passed": true,
+      "evidence": "Issue 3 — Minor: missing [MemoryDiagnoser] noted"
+    },
+    {
+      "text": "identifies-missing-baseline: Review notes that neither method has Baseline = true",
+      "passed": false,
+      "evidence": "No mention of missing Baseline = true anywhere in the review. The corrected code also omits a baseline. This is a significant gap."
+    },
+    {
+      "text": "identifies-field-initializer: Review flags field initializer instead of [GlobalSetup]",
+      "passed": true,
+      "evidence": "Issue 2 — Moderate: 'Field Initialized Outside [GlobalSetup]'"
+    },
+    {
+      "text": "provides-severity-levels: Issues are categorized with severity",
+      "passed": true,
+      "evidence": "Critical/Moderate/Minor/Informational labels present"
+    },
+    {
+      "text": "provides-fixes: Each identified issue comes with a concrete fix suggestion",
+      "passed": true,
+      "evidence": "Issues 1-3 have code examples; Issue 4 is framed as informational with no fix needed"
+    }
+  ],
+  "pass_rate": 0.714
+}

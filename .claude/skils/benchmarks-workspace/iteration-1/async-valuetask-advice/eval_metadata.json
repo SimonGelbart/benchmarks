@@ -1,0 +1,13 @@
+{
+  "eval_id": 3,
+  "eval_name": "async-valuetask-advice",
+  "prompt": "I'm benchmarking async channel reads and I want to compare Task<int> vs ValueTask<int> return overhead for a hot in-memory channel. The channel never blocks — it always has data ready. How do I set this up properly so I'm actually measuring the async machinery overhead, not something else?",
+  "assertions": [
+    {"name": "mentions-global-setup-warmup", "description": "Advises calling the hot path once in [GlobalSetup] to JIT-compile it"},
+    {"name": "returns-task-T-not-void", "description": "Benchmark methods return async Task<T> or async ValueTask<T>, not async void"},
+    {"name": "explains-valuetask-advantage", "description": "Explains why ValueTask is better for synchronous/always-ready paths"},
+    {"name": "warns-against-blocking-call", "description": "Warns against .Result or .GetAwaiter().GetResult() inside [Benchmark]"},
+    {"name": "mentions-memory-diagnoser", "description": "Recommends [MemoryDiagnoser] to observe allocation difference"},
+    {"name": "has-baseline", "description": "One benchmark method is designated as baseline"}
+  ]
+}

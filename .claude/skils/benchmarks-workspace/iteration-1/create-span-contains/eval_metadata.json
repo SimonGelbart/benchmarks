@@ -1,0 +1,15 @@
+{
+  "eval_id": 1,
+  "eval_name": "create-span-contains",
+  "prompt": "I want to benchmark string.Contains vs ReadOnlySpan<char>.Contains in .NET 10. The input strings will vary in length — I'm thinking 10, 100, and 1000 characters. I need to know both the speed difference and whether either version allocates. Can you create a benchmark class for this?",
+  "assertions": [
+    {"name": "has-memory-diagnoser", "description": "Class is decorated with [MemoryDiagnoser]"},
+    {"name": "has-job-attribute", "description": "Class has a job attribute ([SimpleJob], [ShortRunJob], etc.)"},
+    {"name": "has-params-with-three-sizes", "description": "[Params] attribute includes 10, 100, and 1000"},
+    {"name": "has-global-setup", "description": "Has a [GlobalSetup] method that prepares input data"},
+    {"name": "has-baseline", "description": "One [Benchmark] method is marked with Baseline = true"},
+    {"name": "non-void-returns", "description": "All [Benchmark] methods return a non-void value"},
+    {"name": "has-run-command", "description": "Response includes a dotnet run command with --filter"},
+    {"name": "no-allocation-in-benchmark-body", "description": "No allocations inside [Benchmark] methods themselves"}
+  ]
+}

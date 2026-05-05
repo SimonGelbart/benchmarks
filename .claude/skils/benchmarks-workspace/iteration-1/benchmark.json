@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "skill_name": "benchmarks",
+    "skill_path": ".claude/skils/benchmarks/SKILL.md",
+    "executor_model": "claude-sonnet-4-6",
+    "analyzer_model": "claude-sonnet-4-6",
+    "timestamp": "2026-05-04T00:00:00Z",
+    "evals_run": [1, 2, 3],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "eval_name": "create-span-contains",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 50.0,
+        "tokens": 15926
+      },
+      "expectations": [
+        {"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"},
+        {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"},
+        {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)] on Length field"},
+        {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] builds data and JIT-warms both methods"},
+        {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on StringContains()"},
+        {"text": "non-void-returns", "passed": true, "evidence": "Both methods return bool"},
+        {"text": "has-run-command", "passed": true, "evidence": "Two run commands provided"},
+        {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "Span built from stored char[] — no heap allocation in benchmark body"}
+      ],
+      "notes": ["With-skill response added JIT warm-up call in [GlobalSetup] — baseline did not"]
+    },
+    {
+      "eval_id": 1,
+      "eval_name": "create-span-contains",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 26.2,
+        "tokens": 10469
+      },
+      "expectations": [
+        {"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"},
+        {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"},
+        {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)] present"},
+        {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] builds strings"},
+        {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] present"},
+        {"text": "non-void-returns", "passed": true, "evidence": "Both methods return bool"},
+        {"text": "has-run-command", "passed": true, "evidence": "Run command included"},
+        {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "AsSpan() on stored string field — no allocation"}
+      ],
+      "notes": ["Baseline skipped JIT warm-up in [GlobalSetup]"]
+    },
+    {
+      "eval_id": 2,
+      "eval_name": "review-bad-benchmark",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.857,
+        "passed": 6,
+        "failed": 1,
+        "total": 7,
+        "time_seconds": 55.8,
+        "tokens": 15616
+      },
+      "expectations": [
+        {"text": "identifies-void-return", "passed": true, "evidence": "Issue 1 — CRITICAL: void returns flagged"},
+        {"text": "identifies-linq-allocation", "passed": true, "evidence": "Issue 2 — CRITICAL: Where() closure allocation flagged"},
+        {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 4 — MEDIUM: missing [MemoryDiagnoser] flagged"},
+        {"text": "identifies-missing-baseline", "passed": true, "evidence": "Issue 3 — HIGH: no Baseline = true flagged"},
+        {"text": "identifies-field-initializer", "passed": false, "evidence": "Field initializer not called out as a separate issue; only mentioned implicitly in fix code for the LINQ issue"},
+        {"text": "provides-severity-levels", "passed": true, "evidence": "CRITICAL/HIGH/MEDIUM labels in summary table"},
+        {"text": "provides-fixes", "passed": true, "evidence": "All issues include corrected code examples"}
+      ],
+      "notes": ["Skill caught all major issues but merged field-initializer concern into LINQ issue rather than flagging it separately"]
+    },
+    {
+      "eval_id": 2,
+      "eval_name": "review-bad-benchmark",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.714,
+        "passed": 5,
+        "failed": 2,
+        "total": 7,
+        "time_seconds": 48.0,
+        "tokens": 10406
+      },
+      "expectations": [
+        {"text": "identifies-void-return", "passed": true, "evidence": "Issue 1 — Critical: void returns flagged"},
+        {"text": "identifies-linq-allocation", "passed": false, "evidence": "Flagged as 'Informational' — severity critically understated; framed as 'conflating costs' not a corrupting allocation"},
+        {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 3 — Minor: missing [MemoryDiagnoser] noted"},
+        {"text": "identifies-missing-baseline", "passed": false, "evidence": "Missing Baseline = true not mentioned anywhere in the review"},
+        {"text": "identifies-field-initializer", "passed": true, "evidence": "Issue 2 — Moderate: field initializer flagged explicitly"},
+        {"text": "provides-severity-levels", "passed": true, "evidence": "Critical/Moderate/Minor/Informational present"},
+        {"text": "provides-fixes", "passed": true, "evidence": "Code examples for most issues"}
+      ],
+      "notes": ["Baseline missed missing-baseline entirely; understated LINQ allocation severity as informational"]
+    },
+    {
+      "eval_id": 3,
+      "eval_name": "async-valuetask-advice",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.833,
+        "passed": 5,
+        "failed": 1,
+        "total": 6,
+        "time_seconds": 65.3,
+        "tokens": 16216
+      },
+      "expectations": [
+        {"text": "mentions-global-setup-warmup", "passed": true, "evidence": "JIT warm-up listed as a pitfall; code calls both methods once in [GlobalSetup]"},
+        {"text": "returns-task-T-not-void", "passed": true, "evidence": "All methods return Task<int>/ValueTask<int>/int — no void"},
+        {"text": "explains-valuetask-advantage", "passed": true, "evidence": "Synchronous completion avoids heap allocation; allocation numbers shown in result table"},
+        {"text": "warns-against-blocking-call", "passed": false, "evidence": "Three pitfalls listed but .Result/.GetAwaiter().GetResult() warning absent from response"},
+        {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] on class; Allocated column interpretation provided"},
+        {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on ViaTask()"}
+      ],
+      "notes": ["Skill produced excellent IterationSetup refill pattern and TryRead reference baseline — baseline did not include these"]
+    },
+    {
+      "eval_id": 3,
+      "eval_name": "async-valuetask-advice",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.667,
+        "passed": 4,
+        "failed": 2,
+        "total": 6,
+        "time_seconds": 73.6,
+        "tokens": 11622
+      },
+      "expectations": [
+        {"text": "mentions-global-setup-warmup", "passed": false, "evidence": "[GlobalSetup] only creates channel; no JIT warm-up call to force compilation"},
+        {"text": "returns-task-T-not-void", "passed": true, "evidence": "All async methods return Task<T>/ValueTask<T>"},
+        {"text": "explains-valuetask-advantage", "passed": true, "evidence": "Synchronous completion and 0 B/op allocation explained"},
+        {"text": "warns-against-blocking-call", "passed": false, "evidence": "No mention of .Result or .GetAwaiter().GetResult()"},
+        {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"},
+        {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on TryRead_Synchronous"}
+      ],
+      "notes": ["Baseline used UnboundedChannel and added TryRead-first pattern — good choices; missed JIT warmup"]
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {"mean": 0.897, "stddev": 0.083, "min": 0.833, "max": 1.0},
+      "time_seconds": {"mean": 57.0, "stddev": 7.7, "min": 50.0, "max": 65.3},
+      "tokens": {"mean": 15919, "stddev": 305, "min": 15616, "max": 16216}
+    },
+    "without_skill": {
+      "pass_rate": {"mean": 0.794, "stddev": 0.173, "min": 0.667, "max": 1.0},
+      "time_seconds": {"mean": 49.3, "stddev": 23.7, "min": 26.2, "max": 73.6},
+      "tokens": {"mean": 10832, "stddev": 626, "min": 10406, "max": 11622}
+    },
+    "delta": {
+      "pass_rate": "+0.10",
+      "time_seconds": "+7.7",
+      "tokens": "+5087"
+    }
+  },
+  "notes": [
+    "Eval 1 (create): Both configurations pass all assertions — basic benchmark creation is within baseline capability. Skill adds JIT warm-up and cleaner span construction but doesn't change the score.",
+    "Eval 2 (review): Skill advantage is clearest here — baseline missed missing-baseline entirely and understated LINQ allocation severity. Skill's structured checklist ensures comprehensive coverage.",
+    "Eval 3 (advise/async): Skill adds IterationSetup refill pattern and TryRead floor baseline that baseline didn't produce. Both miss the .Result/.GetAwaiter() explicit warning — improvement needed.",
+    "Non-discriminating assertions: 'non-void-returns' and 'returns-task-T-not-void' pass in all 6 runs — too easy, don't differentiate skill from baseline.",
+    "Top improvement targets: (1) Skill should flag field initializers as standalone review issue separate from allocation-in-benchmark; (2) Async section must explicitly warn against .Result/.GetAwaiter().GetResult()"
+  ]
+}

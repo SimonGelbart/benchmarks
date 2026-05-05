@@ -1,0 +1,1 @@
+{"eval_id": 3, "eval_name": "async-valuetask-advice", "prompt": "I'm benchmarking async channel reads and I want to compare Task<int> vs ValueTask<int> return overhead for a hot in-memory channel. The channel never blocks — it always has data ready. How do I set this up properly so I'm actually measuring the async machinery overhead, not something else?"}

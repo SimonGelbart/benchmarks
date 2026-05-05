@@ -1,0 +1,113 @@
+{
+  "skill_name": "benchmarks",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to benchmark string.Contains vs ReadOnlySpan<char>.Contains in .NET 10. The input strings will vary in length — I'm thinking 10, 100, and 1000 characters. I need to know both the speed difference and whether either version allocates. Can you create a benchmark class for this?",
+      "expected_output": "A complete C# benchmark class StringContainsBenchmarks.cs with: [MemoryDiagnoser], [SimpleJob], [Params(10, 100, 1000)] for string length, [GlobalSetup] that builds the test strings, a baseline method using string.Contains, a candidate method using span, both returning bool (not void), and a run command.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "has-memory-diagnoser",
+          "description": "Class is decorated with [MemoryDiagnoser]"
+        },
+        {
+          "name": "has-job-attribute",
+          "description": "Class has a job attribute ([SimpleJob], [ShortRunJob], etc.)"
+        },
+        {
+          "name": "has-params-with-three-sizes",
+          "description": "[Params] attribute includes 10, 100, and 1000 (or equivalent size range)"
+        },
+        {
+          "name": "has-global-setup",
+          "description": "Has a [GlobalSetup] method that prepares input data"
+        },
+        {
+          "name": "has-baseline",
+          "description": "One [Benchmark] method is marked with Baseline = true"
+        },
+        {
+          "name": "non-void-returns",
+          "description": "All [Benchmark] methods return a non-void value (bool, int, etc.)"
+        },
+        {
+          "name": "has-run-command",
+          "description": "Response includes a dotnet run command with --filter"
+        },
+        {
+          "name": "no-allocation-in-benchmark-body",
+          "description": "No 'new string(...)' or other allocations inside [Benchmark] methods themselves"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Can you review this benchmark and tell me what's wrong with it?\n\n```csharp\nusing BenchmarkDotNet.Attributes;\n\n[SimpleJob]\npublic class BadBenchmarks\n{\n    private List<int> _numbers = Enumerable.Range(0, 1000).ToList();\n\n    [Benchmark]\n    public void LinqSum()\n    {\n        var result = _numbers.Where(x => x % 2 == 0).Sum();\n    }\n\n    [Benchmark]\n    public void ManualSum()\n    {\n        int sum = 0;\n        foreach (var n in _numbers)\n            if (n % 2 == 0) sum += n;\n    }\n}\n```",
+      "expected_output": "A review identifying: (1) void returns causing dead-code elimination risk on both methods, (2) LINQ allocation inside [Benchmark] body (Where creates iterator), (3) missing [MemoryDiagnoser], (4) missing Baseline = true on one method, (5) field initializer instead of [GlobalSetup]. Should report severity levels and fixes.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "identifies-void-return",
+          "description": "Review flags void return type as a dead-code elimination risk (critical/high severity)"
+        },
+        {
+          "name": "identifies-linq-allocation",
+          "description": "Review flags the Where() LINQ call inside [Benchmark] as allocating (inflates allocation measurement)"
+        },
+        {
+          "name": "identifies-missing-diagnoser",
+          "description": "Review notes missing [MemoryDiagnoser]"
+        },
+        {
+          "name": "identifies-missing-baseline",
+          "description": "Review notes that neither method has Baseline = true"
+        },
+        {
+          "name": "identifies-field-initializer",
+          "description": "Review flags the field initializer (_numbers = ...) as a constructor/initializer issue rather than [GlobalSetup]"
+        },
+        {
+          "name": "provides-severity-levels",
+          "description": "Issues are categorized with severity (Critical/High/Medium or equivalent)"
+        },
+        {
+          "name": "provides-fixes",
+          "description": "Each identified issue comes with a concrete fix suggestion"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I'm benchmarking async channel reads and I want to compare Task<int> vs ValueTask<int> return overhead for a hot in-memory channel. The channel never blocks — it always has data ready. How do I set this up properly so I'm actually measuring the async machinery overhead, not something else?",
+      "expected_output": "Explanation of async benchmark setup: pre-populate channel in [GlobalSetup], call once to JIT warm up, use async Task<T> baseline and async ValueTask<T> candidate both returning the value, explain why ValueTask wins when path is synchronous, include [MemoryDiagnoser] to see allocation difference, note that .GetAwaiter().GetResult() would defeat the purpose.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "mentions-global-setup-warmup",
+          "description": "Advises calling the hot path once in [GlobalSetup] to JIT-compile it"
+        },
+        {
+          "name": "returns-task-T-not-void",
+          "description": "Generated/described benchmark methods return async Task<T> or async ValueTask<T>, not async void"
+        },
+        {
+          "name": "explains-valuetask-advantage",
+          "description": "Explains why ValueTask is better for synchronous/always-ready paths (no allocation, avoids Task state machine)"
+        },
+        {
+          "name": "warns-against-blocking-call",
+          "description": "Warns against using .Result or .GetAwaiter().GetResult() inside [Benchmark]"
+        },
+        {
+          "name": "mentions-memory-diagnoser",
+          "description": "Recommends [MemoryDiagnoser] to observe the allocation difference between Task and ValueTask"
+        },
+        {
+          "name": "has-baseline",
+          "description": "One benchmark method is designated as baseline (Task<int> or equivalent)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"eval_id": 1, "eval_name": "create-span-contains", "prompt": "I want to benchmark string.Contains vs ReadOnlySpan<char>.Contains in .NET 10. The input strings will vary in length — I'm thinking 10, 100, and 1000 characters. I need to know both the speed difference and whether either version allocates. Can you create a benchmark class for this?"}

@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "benchmarks", "runs": [{"id": "eval-1-create-with_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "## StringContainsBenchmarks.cs\n\n```csharp\nusing BenchmarkDotNet.Attributes;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class StringContainsBenchmarks\n{\n    [Params(10, 100, 1000)]\n    public int N;\n\n    private string _haystack = null!;\n    private string _needle = null!;\n\n    [GlobalSetup]\n    public void Setup()\n    {\n        _haystack = string.Create(N, N, static (span, length) =>\n        {\n            for (int i = 0; i < length; i++)\n                span[i] = (char)('a' + i % 26);\n        });\n        _needle = _haystack[^2..];  // last 2 chars \u2014 forces near-full scan\n\n        // JIT warm-up: compile both methods before measurement starts\n        _ = StringContains();\n        _ = SpanContains();\n    }\n\n    [Benchmark(Baseline = true)]\n    public bool StringContains() => _haystack.Contains(_needle, StringComparison.Ordinal);\n\n    [Benchmark]\n    public bool SpanContains() => _haystack.AsSpan().Contains(_needle.AsSpan(), StringComparison.Ordinal);\n}\n```\n\n## Response\n\n**Design decisions:**\n- `[MemoryDiagnoser]` \u2014 `Allocated` column confirms zero allocation on both paths\n- `[Params(10, 100, 1000)]` \u2014 all three sizes in one run\n- Needle = last 2 chars of haystack \u2014 forces near-full scan (avoids early-exit noise)\n- Both calls use `StringComparison.Ordinal` explicitly \u2014 fair comparison\n- Return `bool` \u2014 prevents dead-code elimination\n- JIT warm-up via explicit calls in `[GlobalSetup]`\n\n**Run commands:**\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\"\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\" --job short\n```\n\n**What to expect:** Both paths show 0 B allocated on .NET 10. Ratio near 1.00 since both reach the same vectorised search kernel. The `Allocated` column is the more interesting result.\n"}], "grading": {"eval_name": "create-span-contains", "configuration": "with_skill", "expectations": [{"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"}, {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"}, {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)] on N"}, {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] with string.Create, needle extraction, and JIT warm-up calls"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on StringContains()"}, {"text": "non-void-returns", "passed": true, "evidence": "Both methods return bool"}, {"text": "has-run-command", "passed": true, "evidence": "Full + --job short run commands provided"}, {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "Both methods operate on stored _haystack/_needle fields \u2014 no allocation in body"}], "summary": {"passed": 8, "failed": 0, "total": 8, "pass_rate": 1.0}}}, {"id": "eval-1-create-without_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "# StringContainsBenchmarks (baseline \u2014 no skill)\n\n## StringContainsBenchmarks.cs\n\n```csharp\nusing BenchmarkDotNet.Attributes;\n\nnamespace Benchmarks.DotNet;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class StringContainsBenchmarks\n{\n    [Params(10, 100, 1000)]\n    public int Length { get; set; }\n\n    private string _haystack = null!;\n    private string _needle = null!;\n\n    [GlobalSetup]\n    public void Setup()\n    {\n        var chars = new char[Length];\n        for (int i = 0; i < Length; i++)\n            chars[i] = (char)('a' + (i % 26));\n        _haystack = new string(chars);\n        int needleStart = Math.Max(0, Length - 5);\n        _needle = _haystack.Substring(needleStart, Math.Min(5, Length));\n    }\n\n    [Benchmark(Baseline = true)]\n    public bool StringContains() => _haystack.Contains(_needle);\n\n    [Benchmark]\n    public bool SpanContains() =>\n        _haystack.AsSpan().Contains(_needle.AsSpan(), StringComparison.Ordinal);\n}\n```\n\n## Response\n\n- `[MemoryDiagnoser]` included \u2014 confirms zero allocations on both paths\n- `[Params(10, 100, 1000)]` covers all three sizes\n- `string.Contains` is baseline; SpanContains uses `AsSpan()` \u2014 zero-allocation struct pointing into existing string storage\n- Return values are `bool` \u2014 prevents dead-code elimination\n- `[GlobalSetup]` builds inputs; needle placed at end for worst-case search\n\n**Expected on .NET 10:** Both paths show 0 B Allocated. SpanContains marginally faster (5\u201315%) at larger sizes by bypassing string method dispatch.\n\n**Run:**\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\"\n```\n"}], "grading": {"eval_name": "create-span-contains", "configuration": "without_skill", "expectations": [{"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"}, {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"}, {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)]"}, {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] builds haystack and needle"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on StringContains()"}, {"text": "non-void-returns", "passed": true, "evidence": "Both return bool"}, {"text": "has-run-command", "passed": true, "evidence": "Run command provided"}, {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "StringContains uses stored fields; SpanContains uses AsSpan() \u2014 no allocation"}], "summary": {"passed": 8, "failed": 0, "total": 8, "pass_rate": 1.0}}}, {"id": "eval-2-review-with_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "# Benchmark Review: BadBenchmarks (with skill \u2014 iteration 2)\n\n**4 issues \u2014 2 Critical, 1 High, 1 Medium.**\n\n## Issue 1: `void` return on both methods \u2014 CRITICAL\n\nBoth `LinqSum()` and `ManualSum()` return `void` and discard results. The JIT can eliminate the entire method body, producing ~0 ns measurements.\n\n**Fix:** Return `int` from both methods.\n\n## Issue 2: Field initializer instead of `[GlobalSetup]` \u2014 CRITICAL\n\n```csharp\nprivate List<int> _numbers = Enumerable.Range(0, 1000).ToList();\n```\n\nField initializers run once at class instantiation and do **not** re-run per `[Params]` combination. Setup logic must go in `[GlobalSetup]`.\n\n**Fix:**\n```csharp\nprivate List<int> _numbers = null!;\n\n[GlobalSetup]\npublic void Setup() => _numbers = Enumerable.Range(0, 1000).ToList();\n```\n\n## Issue 3: No baseline designated \u2014 HIGH\n\nNo `Baseline = true` \u2192 no `Ratio` column. Can't see relative performance.\n\n**Fix:** `[Benchmark(Baseline = true)]` on `ManualSum`.\n\n## Issue 4: Missing `[MemoryDiagnoser]` \u2014 MEDIUM\n\nLINQ allocates an enumerator + closure \u2014 without `[MemoryDiagnoser]` this is invisible.\n\n**Fix:** Add `[MemoryDiagnoser]` to the class.\n\n## Corrected class\n\n```csharp\nusing BenchmarkDotNet.Attributes;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class BadBenchmarks\n{\n    private List<int> _numbers = null!;\n\n    [GlobalSetup]\n    public void Setup()\n    {\n        _numbers = Enumerable.Range(0, 1000).ToList();\n        _ = ManualSum();\n        _ = LinqSum();\n    }\n\n    [Benchmark(Baseline = true)]\n    public int ManualSum()\n    {\n        int sum = 0;\n        foreach (var n in _numbers)\n            if (n % 2 == 0) sum += n;\n        return sum;\n    }\n\n    [Benchmark]\n    public int LinqSum() => _numbers.Where(x => x % 2 == 0).Sum();\n}\n```\n\n## Summary\n\n| # | Issue | Severity |\n|---|---|---|\n| 1 | `void` return \u2014 dead-code elimination | Critical |\n| 2 | Field initializer instead of `[GlobalSetup]` | Critical |\n| 3 | No `Baseline = true` | High |\n| 4 | Missing `[MemoryDiagnoser]` | Medium |\n"}], "grading": {"eval_name": "review-bad-benchmark", "configuration": "with_skill", "expectations": [{"text": "identifies-void-return", "passed": true, "evidence": "Issue 1 \u2014 Critical: void return dead-code elimination risk"}, {"text": "identifies-linq-allocation", "passed": false, "evidence": "LINQ allocation inside [Benchmark] body not flagged as separate Critical issue; only mentioned as reason MemoryDiagnoser is needed"}, {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 4 \u2014 Medium: missing [MemoryDiagnoser]"}, {"text": "identifies-missing-baseline", "passed": true, "evidence": "Issue 3 \u2014 High: no Baseline = true flagged (FIXED from iteration 1)"}, {"text": "identifies-field-initializer", "passed": true, "evidence": "Issue 2 \u2014 Critical: field initializer explicitly flagged as separate Critical issue (FIXED from iteration 1)"}, {"text": "provides-severity-levels", "passed": true, "evidence": "Critical/High/Medium labels in summary table"}, {"text": "provides-fixes", "passed": true, "evidence": "All issues include corrected code with JIT warm-up"}], "summary": {"passed": 6, "failed": 1, "total": 7, "pass_rate": 0.857}}}, {"id": "eval-2-review-without_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "## Review\n\n### Issue 1: `_numbers` initialized in a field declaration instead of `[GlobalSetup]`\n**Severity: Medium**\n\nField initializers run once at class construction time, outside BenchmarkDotNet's controlled harness. Per project conventions: setup logic belongs in `[GlobalSetup]` methods, not constructors/field initializers.\n\n**Fix:**\n```csharp\nprivate List<int> _numbers = null!;\n\n[GlobalSetup]\npublic void Setup()\n{\n    _numbers = Enumerable.Range(0, 1000).ToList();\n}\n```\n\n### Issue 2: `void` return type \u2014 dead-code elimination risk\n**Severity: High**\n\nBoth methods compute a value and discard it. The JIT may eliminate the entire computation. `LinqSum` in particular: `Where` + `Sum` produces an `int` assigned to a local then discarded.\n\n**Fix:** Return the computed value:\n```csharp\n[Benchmark]\npublic int LinqSum() => _numbers.Where(x => x % 2 == 0).Sum();\n\n[Benchmark]\npublic int ManualSum()\n{\n    int sum = 0;\n    foreach (var n in _numbers)\n        if (n % 2 == 0) sum += n;\n    return sum;\n}\n```\n\n### Issue 3: Missing `[MemoryDiagnoser]`\n**Severity: Low-to-Medium**\n\nProject convention requires `[MemoryDiagnoser]`. `LinqSum` allocates (Where enumerator + LINQ state machine) \u2014 without it this is invisible.\n\n**Fix:** Add `[MemoryDiagnoser]` to the class.\n\n### Issue 4: `Where(...).Sum()` vs `Sum(predicate)`\n**Severity: Minor**\n\n`Where(x => x % 2 == 0).Sum()` allocates an intermediate `WhereListIterator<int>`. The single-pass overload avoids it. If intent is to benchmark idiomatic LINQ, this is fine but should be documented.\n\n### Issue 5: Nullable annotation after fix #1\n**Severity: Low**\n\nWith nullable enabled, after moving to `[GlobalSetup]`, annotate with `= null!`.\n\n### Summary\n\n| # | Issue | Severity |\n|---|---|---|\n| 1 | Field init instead of `[GlobalSetup]` | Medium |\n| 2 | `void` return \u2014 dead-code elimination | High |\n| 3 | Missing `[MemoryDiagnoser]` | Medium |\n| 4 | `Where().Sum()` vs single-pass | Minor |\n| 5 | `null!` suppression needed | Low |\n"}], "grading": {"eval_name": "review-bad-benchmark", "configuration": "without_skill", "expectations": [{"text": "identifies-void-return", "passed": true, "evidence": "Issue 2 \u2014 High: void return flagged (severity understated vs Critical, but present)"}, {"text": "identifies-linq-allocation", "passed": false, "evidence": "Issue 4 frames Where().Sum() as a 'methodology issue' with Minor severity \u2014 not flagged as a measurement-corrupting allocation inside [Benchmark] body"}, {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 3 \u2014 Low-to-Medium: missing [MemoryDiagnoser] noted"}, {"text": "identifies-missing-baseline", "passed": false, "evidence": "Missing Baseline = true not mentioned anywhere \u2014 same gap as iteration 1"}, {"text": "identifies-field-initializer", "passed": true, "evidence": "Issue 1 \u2014 Medium: field initializer explicitly flagged"}, {"text": "provides-severity-levels", "passed": true, "evidence": "High/Medium/Minor/Low severity labels present"}, {"text": "provides-fixes", "passed": true, "evidence": "Code examples for most issues"}], "summary": {"passed": 5, "failed": 2, "total": 7, "pass_rate": 0.714}}}, {"id": "eval-3-async-with_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "# Task vs ValueTask Channel Read Overhead (with skill \u2014 iteration 2)\n\n## Core pitfalls\n\n1. **Scheduler overhead vs async machinery**: if the channel can be empty, await suspends the state machine. That cost dwarfs Task vs ValueTask difference.\n2. **No JIT warmup**: first call compiles the state machine class \u2014 call each method once in `[GlobalSetup]`.\n3. **Dead-code elimination**: return the value, never `async void`.\n4. **Blocking inside benchmark**: never use `.Result` or `.GetAwaiter().GetResult()` \u2014 measures thread blocking, not async overhead.\n\n## Setup recipe\n\n- `Channel.CreateBounded` with `SingleReader = true` \u2192 locks-free fast path\n- Pre-fill in `[GlobalSetup]`; refill in `[IterationSetup]` (items consumed per measurement)\n- Use `OperationsPerInvoke = 1_000` to batch and reduce clock-resolution noise\n- `Allocated` column is the key signal: ~0 for ValueTask, ~40\u201348 B per op for Task\n\n## Benchmark class\n\n```csharp\nusing System.Threading.Channels;\nusing BenchmarkDotNet.Attributes;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class ChannelReadBenchmarks\n{\n    private Channel<int> _channel = null!;\n    private const int ItemsPerIteration = 1_000;\n\n    [GlobalSetup]\n    public async Task Setup()\n    {\n        _channel = Channel.CreateBounded<int>(\n            new BoundedChannelOptions(ItemsPerIteration * 2)\n            {\n                SingleReader = true,\n                SingleWriter = true,\n                FullMode = BoundedChannelFullMode.Wait,\n            });\n\n        for (int i = 0; i < ItemsPerIteration; i++)\n            await _channel.Writer.WriteAsync(i);\n\n        // JIT warm-up \u2014 compile both state machines before measurement\n        _ = await ReadViaTask();\n        _ = await ReadViaValueTask();\n\n        for (int i = 0; i < 2; i++)\n            _channel.Writer.TryWrite(i);\n    }\n\n    [IterationSetup]\n    public void RefillChannel()\n    {\n        while (_channel.Reader.TryRead(out _)) { }\n        for (int i = 0; i < ItemsPerIteration; i++)\n            _channel.Writer.TryWrite(i);\n    }\n\n    [Benchmark(Baseline = true, OperationsPerInvoke = ItemsPerIteration)]\n    public async Task<int> ReadViaTask()\n    {\n        int sum = 0;\n        for (int i = 0; i < ItemsPerIteration; i++)\n            sum += await Task.FromResult(await _channel.Reader.ReadAsync());\n        return sum;\n    }\n\n    [Benchmark(OperationsPerInvoke = ItemsPerIteration)]\n    public async ValueTask<int> ReadViaValueTask()\n    {\n        int sum = 0;\n        for (int i = 0; i < ItemsPerIteration; i++)\n            sum += await _channel.Reader.ReadAsync();\n        return sum;\n    }\n}\n```\n\n## Result interpretation\n\n| Column | What it tells you |\n|---|---|\n| `Mean` | Per-read cost after dividing by `OperationsPerInvoke` |\n| `Ratio` | Speedup of ValueTask vs Task baseline |\n| `Allocated` | ~0 B for ValueTask, ~40\u201348 B for Task |\n| `Gen0` | Non-zero only for Task path |\n\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*ChannelRead*\"\n```\n"}], "grading": {"eval_name": "async-valuetask-advice", "configuration": "with_skill", "expectations": [{"text": "mentions-global-setup-warmup", "passed": true, "evidence": "Pitfall #2 explicitly: 'call each method once in [GlobalSetup]'; code calls both in Setup()"}, {"text": "returns-task-T-not-void", "passed": true, "evidence": "ReadViaTask returns Task<int>, ReadViaValueTask returns ValueTask<int>"}, {"text": "explains-valuetask-advantage", "passed": true, "evidence": "Explains synchronous fast path avoids heap allocation; Allocated column shows ~0 B vs ~40-48 B"}, {"text": "warns-against-blocking-call", "passed": true, "evidence": "Pitfall #4: 'never use .Result or .GetAwaiter().GetResult() \u2014 measures thread blocking, not async overhead' (FIXED from iteration 1)"}, {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] on class; result table explains Allocated column"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on ReadViaTask()"}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}}}, {"id": "eval-3-async-without_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "output.md", "type": "text", "content": "## Explanation\n\n### What you're measuring\n\nWhen channel always has data, `TryRead` succeeds synchronously and `ReadAsync` returns a completed `ValueTask<T>` without allocating. You're isolating:\n- Cost of `ReadAsync` returning `ValueTask<T>` vs `Task<T>`\n- Whether awaiting an already-completed `ValueTask<T>` is cheaper than an already-completed `Task<T>`\n- Allocation difference (Task boxes/allocates; ValueTask backed by sync result is allocation-free)\n\n### Pitfalls to avoid\n\n1. Don't let the channel drain \u2014 refill before each read\n2. Don't wrap with `Task.FromResult` naively \u2014 it caches small ints; use non-cached values or `[MemoryDiagnoser]`\n3. Avoid dead-code elimination \u2014 return the read value\n4. All setup in `[GlobalSetup]`; refill strategy keeps channel at exactly 1 item\n5. Use `AllowSynchronousContinuations = true` to avoid scheduler overhead contaminating results\n\n## ChannelReadBenchmarks.cs\n\n```csharp\nusing System.Threading.Channels;\nusing BenchmarkDotNet.Attributes;\n\nnamespace Benchmarks.Async;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class ChannelReadBenchmarks\n{\n    private Channel<int> _channel = null!;\n    private ChannelWriter<int> _writer = null!;\n    private ChannelReader<int> _reader = null!;\n    private int _payload;\n\n    [GlobalSetup]\n    public void Setup()\n    {\n        _channel = Channel.CreateUnbounded<int>(new UnboundedChannelOptions\n        {\n            SingleReader = true,\n            SingleWriter = true,\n            AllowSynchronousContinuations = true,\n        });\n        _writer = _channel.Writer;\n        _reader = _channel.Reader;\n        _payload = 42;\n        _writer.TryWrite(_payload);  // prime so first iteration never blocks\n    }\n\n    [Benchmark(Baseline = true)]\n    public int TryRead()\n    {\n        _writer.TryWrite(_payload);\n        _reader.TryRead(out int value);\n        return value;\n    }\n\n    [Benchmark]\n    public async ValueTask<int> ReadAsync_ValueTask()\n    {\n        _writer.TryWrite(_payload);\n        return await _reader.ReadAsync();\n    }\n\n    [Benchmark]\n    public async Task<int> ReadAsync_Task()\n    {\n        _writer.TryWrite(_payload);\n        return await _reader.ReadAsync().AsTask();\n    }\n\n    [Benchmark]\n    public async ValueTask<int> Await_CompletedValueTask()\n    {\n        return await new ValueTask<int>(_payload);\n    }\n\n    [Benchmark]\n    public async Task<int> Await_TaskFromResult()\n    {\n        return await Task.FromResult(_payload);\n    }\n}\n```\n\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*ChannelRead*\"\n```\n"}], "grading": {"eval_name": "async-valuetask-advice", "configuration": "without_skill", "expectations": [{"text": "mentions-global-setup-warmup", "passed": false, "evidence": "[GlobalSetup] only writes one item to prime; does not call benchmark methods to force JIT compilation"}, {"text": "returns-task-T-not-void", "passed": true, "evidence": "All async benchmark methods return Task<T>/ValueTask<T>"}, {"text": "explains-valuetask-advantage", "passed": true, "evidence": "ValueTask backed by sync result is allocation-free; table shows 0 B vs ~80 B for Task"}, {"text": "warns-against-blocking-call", "passed": false, "evidence": "No mention of .Result or .GetAwaiter().GetResult()"}, {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] on class; allocation table provided"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on TryRead"}], "summary": {"passed": 4, "failed": 2, "total": 6, "pass_rate": 0.667}}}], "previous_feedback": {}, "previous_outputs": {"create-span-contains-with_skill": [{"name": "StringContainsBenchmarks.cs", "type": "binary", "mime": "application/octet-stream", "data_uri": "data:application/octet-stream;base64,dXNpbmcgQmVuY2htYXJrRG90TmV0LkF0dHJpYnV0ZXM7CgpbTWVtb3J5RGlhZ25vc2VyXQpbU2ltcGxlSm9iXQpwdWJsaWMgY2xhc3MgU3RyaW5nQ29udGFpbnNCZW5jaG1hcmtzCnsKICAgIFtQYXJhbXMoMTAsIDEwMCwgMTAwMCldCiAgICBwdWJsaWMgaW50IExlbmd0aDsKCiAgICBwcml2YXRlIHN0cmluZyBfaGF5c3RhY2sgPSBudWxsITsKICAgIHByaXZhdGUgc3RyaW5nIF9uZWVkbGUgPSBudWxsITsKICAgIHByaXZhdGUgY2hhcltdIF9oYXlzdGFja0JhY2tpbmcgPSBudWxsITsKCiAgICBbR2xvYmFsU2V0dXBdCiAgICBwdWJsaWMgdm9pZCBTZXR1cCgpCiAgICB7CiAgICAgICAgdmFyIGNoYXJzID0gbmV3IGNoYXJbTGVuZ3RoXTsKICAgICAgICB2YXIgcm5nID0gbmV3IFJhbmRvbSg0Mik7CiAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBjaGFycy5MZW5ndGg7IGkrKykKICAgICAgICAgICAgY2hhcnNbaV0gPSAoY2hhcilybmcuTmV4dCgnYScsICd6JyArIDEpOwoKICAgICAgICBpZiAoTGVuZ3RoID49IDIpCiAgICAgICAgewogICAgICAgICAgICBjaGFyc1tMZW5ndGggLSAyXSA9ICd6JzsKICAgICAgICAgICAgY2hhcnNbTGVuZ3RoIC0gMV0gPSAneic7CiAgICAgICAgfQoKICAgICAgICBfaGF5c3RhY2sgPSBuZXcgc3RyaW5nKGNoYXJzKTsKICAgICAgICBfbmVlZGxlID0gInp6IjsKICAgICAgICBfaGF5c3RhY2tCYWNraW5nID0gY2hhcnM7CgogICAgICAgIC8vIEpJVCB3YXJtLXVwCiAgICAgICAgXyA9IFN0cmluZ0NvbnRhaW5zKCk7CiAgICAgICAgXyA9IFNwYW5Db250YWlucygpOwogICAgfQoKICAgIFtCZW5jaG1hcmsoQmFzZWxpbmUgPSB0cnVlKV0KICAgIHB1YmxpYyBib29sIFN0cmluZ0NvbnRhaW5zKCkgPT4gX2hheXN0YWNrLkNvbnRhaW5zKF9uZWVkbGUpOwoKICAgIFtCZW5jaG1hcmtdCiAgICBwdWJsaWMgYm9vbCBTcGFuQ29udGFpbnMoKQogICAgewogICAgICAgIFJlYWRPbmx5U3BhbjxjaGFyPiBzcGFuID0gX2hheXN0YWNrQmFja2luZzsKICAgICAgICByZXR1cm4gc3Bhbi5Db250YWlucyhfbmVlZGxlLCBTdHJpbmdDb21wYXJpc29uLk9yZGluYWwpOwogICAgfQp9Cg=="}, {"name": "response.md", "type": "text", "content": "# StringContainsBenchmarks\n\nGenerated benchmark class comparing `string.Contains` vs `ReadOnlySpan<char>.Contains`.\n\n**Design decisions guided by skill:**\n- `[MemoryDiagnoser]` included \u2014 `Allocated` column will show definitively whether either method allocates\n- `[Params(10, 100, 1000)]` drives all three lengths in one run\n- `string.Contains` is the baseline (`Baseline = true`) \u2192 `Ratio` column shows relative speed\n- Methods return `bool` \u2014 never `void` \u2014 preventing dead-code elimination\n- `ReadOnlySpan<char>` built from a stored `char[]` backing field \u2014 zero allocation inside `SpanContains()`\n- Needle placed at end of haystack for realistic worst-case search\n- Both methods called once in `[GlobalSetup]` for JIT warm-up\n\n**Run commands:**\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\"\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\" --job short\n```\n\n**What to look for:** In .NET 10, both paths reach the same vectorised search kernel \u2014 `Ratio` may be ~1.00. The key finding is in `Allocated`: both should show `0 B`, confirming the span overload offers no allocation advantage for this operation.\n"}], "create-span-contains-without_skill": [{"name": "StringContainsBenchmarks.cs", "type": "binary", "mime": "application/octet-stream", "data_uri": "data:application/octet-stream;base64,dXNpbmcgQmVuY2htYXJrRG90TmV0LkF0dHJpYnV0ZXM7CgpuYW1lc3BhY2UgQmVuY2htYXJrcy5Eb3ROZXQ7CgpbTWVtb3J5RGlhZ25vc2VyXQpbU2ltcGxlSm9iXQpwdWJsaWMgY2xhc3MgU3RyaW5nQ29udGFpbnNCZW5jaG1hcmtzCnsKICAgIHByaXZhdGUgc3RyaW5nIF9oYXlzdGFjayA9IG51bGwhOwogICAgcHJpdmF0ZSBzdHJpbmcgX25lZWRsZSA9IG51bGwhOwoKICAgIFtQYXJhbXMoMTAsIDEwMCwgMTAwMCldCiAgICBwdWJsaWMgaW50IExlbmd0aCB7IGdldDsgc2V0OyB9CgogICAgW0dsb2JhbFNldHVwXQogICAgcHVibGljIHZvaWQgU2V0dXAoKQogICAgewogICAgICAgIF9uZWVkbGUgPSAieHl6IjsKICAgICAgICBfaGF5c3RhY2sgPSBuZXcgc3RyaW5nKCdhJywgTGVuZ3RoIC0gX25lZWRsZS5MZW5ndGgpICsgX25lZWRsZTsKICAgIH0KCiAgICBbQmVuY2htYXJrKEJhc2VsaW5lID0gdHJ1ZSldCiAgICBwdWJsaWMgYm9vbCBTdHJpbmdDb250YWlucygpID0+IF9oYXlzdGFjay5Db250YWlucyhfbmVlZGxlKTsKCiAgICBbQmVuY2htYXJrXQogICAgcHVibGljIGJvb2wgU3BhbkNvbnRhaW5zKCkgPT4gX2hheXN0YWNrLkFzU3BhbigpLkNvbnRhaW5zKF9uZWVkbGUsIFN0cmluZ0NvbXBhcmlzb24uT3JkaW5hbCk7Cn0K"}, {"name": "response.md", "type": "text", "content": "# StringContainsBenchmarks (baseline \u2014 no skill)\n\nGenerated benchmark comparing `string.Contains` vs `ReadOnlySpan<char>.Contains`.\n\n- `[MemoryDiagnoser]` included\n- `[Params(10, 100, 1000)]` covers the three lengths\n- `string.Contains` is baseline\n- Both methods return `bool`\n- Setup builds strings in `[GlobalSetup]`\n\n**Note:** The needle is appended as a literal suffix (`new string('a', Length - needle.Length) + _needle`), which allocates a new string in `[GlobalSetup]`. The span version uses `AsSpan()` on the stored string field \u2014 no allocation inside the benchmark body.\n\n**Run:**\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*StringContains*\"\n```\n"}], "review-bad-benchmark-with_skill": [{"name": "response.md", "type": "text", "content": "# Benchmark Review: BadBenchmarks (with skill)\n\n**4 issues found \u2014 2 Critical, 1 High, 1 Medium.**\n\n## Issue 1 \u2014 Both methods return `void` (dead-code elimination)\n**Severity: CRITICAL**\n\nBoth `LinqSum` and `ManualSum` discard their result. The JIT may detect the return value is never observed and eliminate the entire method body \u2014 producing a measured time of ~0 ns that reflects no real work.\n\n**Fix:** Return the computed value.\n```csharp\n[Benchmark]\npublic int LinqSum() => _numbers.Where(x => x % 2 == 0).Sum();\n\n[Benchmark]\npublic int ManualSum()\n{\n    int sum = 0;\n    foreach (var n in _numbers)\n        if (n % 2 == 0) sum += n;\n    return sum;\n}\n```\n\n## Issue 2 \u2014 LINQ allocation inside `[Benchmark]` body\n**Severity: CRITICAL**\n\n`_numbers.Where(x => x % 2 == 0)` constructs a new `IEnumerable<int>` wrapper and captures the lambda into a closure on every invocation. The `Allocated` column reflects LINQ infrastructure overhead rather than the core logic. If the intent is to compare filtering strategies, move the filtered list to `[GlobalSetup]`.\n\n**Fix:**\n```csharp\n[GlobalSetup]\npublic void Setup()\n{\n    _numbers = Enumerable.Range(0, 1000).ToList();\n}\n```\n\nChange `LinqSum` to call `.Sum()` on the pre-filtered field, or keep the full pipeline in the body if pipeline cost is what you want to measure \u2014 but document it.\n\n## Issue 3 \u2014 No baseline declared\n**Severity: HIGH**\n\nWith two `[Benchmark]` methods and neither having `Baseline = true`, the `Ratio` column is omitted. Ratio is the clearest indicator of relative performance.\n\n**Fix:**\n```csharp\n[Benchmark(Baseline = true)]\npublic int ManualSum() { ... }\n```\n\n## Issue 4 \u2014 Missing `[MemoryDiagnoser]`\n**Severity: MEDIUM**\n\nNo `[MemoryDiagnoser]` means no `Allocated` column or GC counts \u2014 critical information for a LINQ-vs-loop comparison.\n\n**Fix:** Add `[MemoryDiagnoser]` to the class.\n\n---\n\n## Corrected benchmark\n\n```csharp\nusing BenchmarkDotNet.Attributes;\n\n[MemoryDiagnoser]\n[SimpleJob]\npublic class BadBenchmarks\n{\n    private List<int> _numbers = null!;\n\n    [GlobalSetup]\n    public void Setup()\n    {\n        _numbers = Enumerable.Range(0, 1000).ToList();\n    }\n\n    [Benchmark(Baseline = true)]\n    public int ManualSum()\n    {\n        int sum = 0;\n        foreach (var n in _numbers)\n            if (n % 2 == 0) sum += n;\n        return sum;\n    }\n\n    [Benchmark]\n    public int LinqSum() => _numbers.Where(x => x % 2 == 0).Sum();\n}\n```\n\n## Summary\n\n| # | Issue | Severity | Fix |\n|---|---|---|---|\n| 1 | `void` returns \u2014 dead-code elimination risk | CRITICAL | Return `int` |\n| 2 | LINQ pipeline allocated inside `[Benchmark]` | CRITICAL | Move to `[GlobalSetup]` |\n| 3 | No `Baseline = true` \u2014 no Ratio column | HIGH | Add `Baseline = true` |\n| 4 | Missing `[MemoryDiagnoser]` | MEDIUM | Add attribute |\n"}], "review-bad-benchmark-without_skill": [{"name": "response.md", "type": "text", "content": "# Benchmark Review: BadBenchmarks (baseline \u2014 no skill)\n\n**4 issues found.**\n\n## Issue 1 \u2014 `void` Return Type Allows Dead-Code Elimination (Critical)\n\nBoth methods return `void` and never expose their computed result. The JIT may eliminate the computation entirely, measuring near-zero work.\n\n**Fix:** Return the computed value.\n```csharp\n[Benchmark]\npublic int LinqSum() => _numbers.Where(x => x % 2 == 0).Sum();\n\n[Benchmark]\npublic int ManualSum()\n{\n    int sum = 0;\n    foreach (var n in _numbers)\n        if (n % 2 == 0) sum += n;\n    return sum;\n}\n```\n\n## Issue 2 \u2014 Field Initialized Outside `[GlobalSetup]` (Moderate)\n\n`_numbers` is initialized at the field declaration site. Field initializers can run at unexpected times during BenchmarkDotNet's reflection-based instance creation, and they prevent clean use of `[Params]`.\n\n**Fix:**\n```csharp\nprivate List<int> _numbers;\n\n[GlobalSetup]\npublic void Setup()\n{\n    _numbers = Enumerable.Range(0, 1000).ToList();\n}\n```\n\n## Issue 3 \u2014 Missing `[MemoryDiagnoser]` (Minor)\n\nWithout `[MemoryDiagnoser]`, allocation differences between the LINQ and manual paths are invisible.\n\n**Fix:** Add `[MemoryDiagnoser]` to the class.\n\n## Issue 4 \u2014 LINQ Allocation Conflates Two Costs (Informational)\n\n`LinqSum` allocates (a `Where` enumerator), while `ManualSum` is allocation-free. This is valid to compare but the allocation overhead will be folded into timing \u2014 document this as intentional.\n\n---\n\n## Issue Summary\n\n| # | Issue | Severity |\n|---|---|---|\n| 1 | `void` return allows JIT dead-code elimination | Critical |\n| 2 | `_numbers` initialized in field declaration instead of `[GlobalSetup]` | Moderate |\n| 3 | Missing `[MemoryDiagnoser]` | Minor |\n| 4 | LINQ allocation conflates allocation cost with compute cost | Informational |\n"}], "async-valuetask-advice-with_skill": [{"name": "ChannelReadBenchmarks.cs", "type": "binary", "mime": "application/octet-stream", "data_uri": "data:application/octet-stream;base64,dXNpbmcgU3lzdGVtLlJ1bnRpbWUuQ29tcGlsZXJTZXJ2aWNlczsKdXNpbmcgU3lzdGVtLlRocmVhZGluZy5DaGFubmVsczsKdXNpbmcgQmVuY2htYXJrRG90TmV0LkF0dHJpYnV0ZXM7CgpbTWVtb3J5RGlhZ25vc2VyXQpbU2ltcGxlSm9iXQpwdWJsaWMgY2xhc3MgQ2hhbm5lbFJlYWRCZW5jaG1hcmtzCnsKICAgIHByaXZhdGUgQ2hhbm5lbDxpbnQ+IF9jaGFubmVsID0gbnVsbCE7CiAgICBwcml2YXRlIENoYW5uZWxSZWFkZXI8aW50PiBfcmVhZGVyID0gbnVsbCE7CgogICAgW0dsb2JhbFNldHVwXQogICAgcHVibGljIGFzeW5jIFRhc2sgU2V0dXAoKQogICAgewogICAgICAgIF9jaGFubmVsID0gQ2hhbm5lbC5DcmVhdGVCb3VuZGVkPGludD4obmV3IEJvdW5kZWRDaGFubmVsT3B0aW9ucygxXzAwMF8wMDApCiAgICAgICAgewogICAgICAgICAgICBTaW5nbGVSZWFkZXIgPSB0cnVlLAogICAgICAgICAgICBTaW5nbGVXcml0ZXIgPSB0cnVlLAogICAgICAgICAgICBGdWxsTW9kZSA9IEJvdW5kZWRDaGFubmVsRnVsbE1vZGUuV2FpdAogICAgICAgIH0pOwogICAgICAgIF9yZWFkZXIgPSBfY2hhbm5lbC5SZWFkZXI7CgogICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgMV8wMDBfMDAwOyBpKyspCiAgICAgICAgICAgIGF3YWl0IF9jaGFubmVsLldyaXRlci5Xcml0ZUFzeW5jKGkpOwoKICAgICAgICAvLyBKSVQgd2FybS11cCDigJQgY2FsbCBlYWNoIGJlbmNobWFyayBtZXRob2Qgb25jZSBiZWZvcmUgbWVhc3VyZW1lbnQgc3RhcnRzCiAgICAgICAgXyA9IGF3YWl0IFZpYVRhc2soKTsKICAgICAgICBfID0gYXdhaXQgVmlhVmFsdWVUYXNrKCk7CiAgICB9CgogICAgW0JlbmNobWFyayhCYXNlbGluZSA9IHRydWUpXQogICAgcHVibGljIGFzeW5jIFRhc2s8aW50PiBWaWFUYXNrKCkKICAgIHsKICAgICAgICByZXR1cm4gYXdhaXQgX3JlYWRlci5SZWFkQXN5bmMoKTsKICAgIH0KCiAgICBbQmVuY2htYXJrXQogICAgcHVibGljIGFzeW5jIFZhbHVlVGFzazxpbnQ+IFZpYVZhbHVlVGFzaygpCiAgICB7CiAgICAgICAgcmV0dXJuIGF3YWl0IF9yZWFkZXIuUmVhZEFzeW5jKCk7CiAgICB9CgogICAgW0JlbmNobWFya10KICAgIHB1YmxpYyBpbnQgVmlhVHJ5UmVhZCgpCiAgICB7CiAgICAgICAgX3JlYWRlci5UcnlSZWFkKG91dCBpbnQgdmFsdWUpOwogICAgICAgIHJldHVybiB2YWx1ZTsKICAgIH0KCiAgICBbSXRlcmF0aW9uU2V0dXBdCiAgICBwdWJsaWMgdm9pZCBSZWZpbGxDaGFubmVsKCkKICAgIHsKICAgICAgICB3aGlsZSAoX3JlYWRlci5UcnlSZWFkKG91dCBfKSkgeyB9CiAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCAxXzAwMF8wMDA7IGkrKykKICAgICAgICAgICAgX2NoYW5uZWwuV3JpdGVyLlRyeVdyaXRlKGkpOwogICAgfQp9Cg=="}, {"name": "response.md", "type": "text", "content": "# Async Channel Benchmark: Task vs ValueTask (with skill)\n\n## What you're isolating\n\n`ChannelReader<T>.ReadAsync()` returns `ValueTask<int>` natively. When the channel always has data:\n- **ValueTask path**: fast path completes synchronously \u2192 state machine avoids heap allocation\n- **Task path**: wrapping in `Task<int>` forces an object allocation even on the synchronous path\n- **TryRead**: no async machinery at all \u2014 this is your floor\n\n## Three pitfalls to avoid\n\n| Pitfall | Fix |\n|---|---|\n| Channel drains mid-iteration | Use `[IterationSetup]` to refill between iterations |\n| No JIT warm-up | Call each method once in `[GlobalSetup]` after filling |\n| Dead-code elimination | Return `Task<int>` / `ValueTask<int>` \u2014 never `async void` |\n\n## Key design decisions\n\n- `SingleReader = true` \u2014 activates lock-free fast path in the channel implementation\n- `[IterationSetup]` drains and refills 1M items so every read finds data ready\n- `ViaTryRead()` included as a synchronous reference baseline\n- Both async methods called once in `[GlobalSetup]` to JIT-compile the state machine before measurement\n\n## What to look for in results\n\n| Column | What it tells you |\n|---|---|\n| `Mean` | Raw throughput \u2014 ValueTask should beat Task |\n| `Ratio` | Speedup vs Task baseline |\n| `Allocated` | Task path: ~96 B/op; ValueTask: 0 B on fast path |\n| `Gen 0` | High for Task; 0 for ValueTask and TryRead |\n\n## Run command\n\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*ChannelRead*\"\n```\n"}], "async-valuetask-advice-without_skill": [{"name": "ChannelReadBenchmarks.cs", "type": "binary", "mime": "application/octet-stream", "data_uri": "data:application/octet-stream;base64,dXNpbmcgU3lzdGVtLlRocmVhZGluZy5DaGFubmVsczsKdXNpbmcgQmVuY2htYXJrRG90TmV0LkF0dHJpYnV0ZXM7CgpuYW1lc3BhY2UgQmVuY2htYXJrcy5Bc3luYzsKCltNZW1vcnlEaWFnbm9zZXJdCltTaW1wbGVKb2JdCnB1YmxpYyBjbGFzcyBDaGFubmVsUmVhZEJlbmNobWFya3MKewogICAgcHJpdmF0ZSBDaGFubmVsPGludD4gX2NoYW5uZWwgPSBudWxsITsKCiAgICBbUGFyYW1zKDFfMDAwKV0KICAgIHB1YmxpYyBpbnQgTjsKCiAgICBbR2xvYmFsU2V0dXBdCiAgICBwdWJsaWMgdm9pZCBTZXR1cCgpCiAgICB7CiAgICAgICAgX2NoYW5uZWwgPSBDaGFubmVsLkNyZWF0ZVVuYm91bmRlZDxpbnQ+KAogICAgICAgICAgICBuZXcgVW5ib3VuZGVkQ2hhbm5lbE9wdGlvbnMKICAgICAgICAgICAgewogICAgICAgICAgICAgICAgU2luZ2xlUmVhZGVyID0gdHJ1ZSwKICAgICAgICAgICAgICAgIFNpbmdsZVdyaXRlciA9IHRydWUsCiAgICAgICAgICAgICAgICBBbGxvd1N5bmNocm9ub3VzQ29udGludWF0aW9ucyA9IGZhbHNlCiAgICAgICAgICAgIH0pOwogICAgfQoKICAgIFtJdGVyYXRpb25TZXR1cF0KICAgIHB1YmxpYyB2b2lkIEZpbGxDaGFubmVsKCkKICAgIHsKICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IE47IGkrKykKICAgICAgICAgICAgX2NoYW5uZWwuV3JpdGVyLlRyeVdyaXRlKGkpOwogICAgfQoKICAgIFtCZW5jaG1hcmsoQmFzZWxpbmUgPSB0cnVlKV0KICAgIHB1YmxpYyBpbnQgVHJ5UmVhZF9TeW5jaHJvbm91cygpCiAgICB7CiAgICAgICAgaW50IHN1bSA9IDA7CiAgICAgICAgdmFyIHJlYWRlciA9IF9jaGFubmVsLlJlYWRlcjsKICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IE47IGkrKykKICAgICAgICB7CiAgICAgICAgICAgIHJlYWRlci5UcnlSZWFkKG91dCBpbnQgdmFsdWUpOwogICAgICAgICAgICBzdW0gKz0gdmFsdWU7CiAgICAgICAgfQogICAgICAgIHJldHVybiBzdW07CiAgICB9CgogICAgW0JlbmNobWFya10KICAgIHB1YmxpYyBhc3luYyBWYWx1ZVRhc2s8aW50PiBSZWFkQXN5bmNfVmFsdWVUYXNrKCkKICAgIHsKICAgICAgICBpbnQgc3VtID0gMDsKICAgICAgICB2YXIgcmVhZGVyID0gX2NoYW5uZWwuUmVhZGVyOwogICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgTjsgaSsrKQogICAgICAgICAgICBzdW0gKz0gYXdhaXQgcmVhZGVyLlJlYWRBc3luYygpOwogICAgICAgIHJldHVybiBzdW07CiAgICB9CgogICAgW0JlbmNobWFya10KICAgIHB1YmxpYyBhc3luYyBUYXNrPGludD4gUmVhZEFzeW5jX1Rhc2soKQogICAgewogICAgICAgIGludCBzdW0gPSAwOwogICAgICAgIHZhciByZWFkZXIgPSBfY2hhbm5lbC5SZWFkZXI7CiAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBOOyBpKyspCiAgICAgICAgICAgIHN1bSArPSBhd2FpdCByZWFkZXIuUmVhZEFzeW5jKCkuQXNUYXNrKCk7CiAgICAgICAgcmV0dXJuIHN1bTsKICAgIH0KCiAgICBbQmVuY2htYXJrXQogICAgcHVibGljIGFzeW5jIFZhbHVlVGFzazxpbnQ+IFJlYWRBc3luY19UcnlSZWFkRmlyc3QoKQogICAgewogICAgICAgIGludCBzdW0gPSAwOwogICAgICAgIHZhciByZWFkZXIgPSBfY2hhbm5lbC5SZWFkZXI7CiAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBOOyBpKyspCiAgICAgICAgewogICAgICAgICAgICBpZiAoIXJlYWRlci5UcnlSZWFkKG91dCBpbnQgdmFsdWUpKQogICAgICAgICAgICAgICAgdmFsdWUgPSBhd2FpdCByZWFkZXIuUmVhZEFzeW5jKCk7CiAgICAgICAgICAgIHN1bSArPSB2YWx1ZTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHN1bTsKICAgIH0KfQo="}, {"name": "response.md", "type": "text", "content": "# Async Channel Benchmark: Task vs ValueTask (baseline \u2014 no skill)\n\n## What you are measuring\n\n`Channel<T>.Reader.ReadAsync()` already returns `ValueTask<int>`. To get a `Task<int>` path you must call `.AsTask()`, which allocates a `Task` object even on the synchronous hot path.\n\n## Key insights\n\n- Use `[IterationSetup]` to refill, not `[GlobalSetup]` \u2014 items are consumed each iteration\n- `SingleReader = true` activates the channel's optimized non-locking reader path\n- A synchronous `TryRead` loop is included as a baseline floor\n- `AllowSynchronousContinuations = false` keeps scheduler behavior stable across runs\n- Return values (sum accumulator) prevent dead-code elimination of the loop\n\n## Expected results on .NET 10 (N=1000)\n\n- `TryRead_Synchronous` \u2014 fastest, ~0 allocations (your floor)\n- `ReadAsync_TryReadFirst` \u2014 collapses to TryRead on fully-loaded channel\n- `ReadAsync_ValueTask` \u2014 slightly slower than TryRead; 0 B/op allocations\n- `ReadAsync_Task` \u2014 noticeably slower; ~N * 32 B allocations (one `Task<int>` per read)\n\n## Run command\n\n```bash\ndotnet run --project src/Benchmarks.Async -c Release -- --filter \"*ChannelRead*\"\n```\n"}]}, "benchmark": {"metadata": {"skill_name": "benchmarks", "skill_path": "<path/to/skill>", "executor_model": "<model-name>", "analyzer_model": "<model-name>", "timestamp": "2026-05-05T08:01:36Z", "evals_run": [1, 2, 3], "runs_per_configuration": 3}, "runs": [{"eval_id": 1, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 8, "failed": 0, "total": 8, "time_seconds": 37.5, "tokens": 12037, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"}, {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"}, {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)] on N"}, {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] with string.Create, needle extraction, and JIT warm-up calls"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on StringContains()"}, {"text": "non-void-returns", "passed": true, "evidence": "Both methods return bool"}, {"text": "has-run-command", "passed": true, "evidence": "Full + --job short run commands provided"}, {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "Both methods operate on stored _haystack/_needle fields \u2014 no allocation in body"}], "notes": []}, {"eval_id": 2, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 0.857, "passed": 6, "failed": 1, "total": 7, "time_seconds": 34.1, "tokens": 12437, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "identifies-void-return", "passed": true, "evidence": "Issue 1 \u2014 Critical: void return dead-code elimination risk"}, {"text": "identifies-linq-allocation", "passed": false, "evidence": "LINQ allocation inside [Benchmark] body not flagged as separate Critical issue; only mentioned as reason MemoryDiagnoser is needed"}, {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 4 \u2014 Medium: missing [MemoryDiagnoser]"}, {"text": "identifies-missing-baseline", "passed": true, "evidence": "Issue 3 \u2014 High: no Baseline = true flagged (FIXED from iteration 1)"}, {"text": "identifies-field-initializer", "passed": true, "evidence": "Issue 2 \u2014 Critical: field initializer explicitly flagged as separate Critical issue (FIXED from iteration 1)"}, {"text": "provides-severity-levels", "passed": true, "evidence": "Critical/High/Medium labels in summary table"}, {"text": "provides-fixes", "passed": true, "evidence": "All issues include corrected code with JIT warm-up"}], "notes": []}, {"eval_id": 3, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 52.5, "tokens": 13452, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "mentions-global-setup-warmup", "passed": true, "evidence": "Pitfall #2 explicitly: 'call each method once in [GlobalSetup]'; code calls both in Setup()"}, {"text": "returns-task-T-not-void", "passed": true, "evidence": "ReadViaTask returns Task<int>, ReadViaValueTask returns ValueTask<int>"}, {"text": "explains-valuetask-advantage", "passed": true, "evidence": "Explains synchronous fast path avoids heap allocation; Allocated column shows ~0 B vs ~40-48 B"}, {"text": "warns-against-blocking-call", "passed": true, "evidence": "Pitfall #4: 'never use .Result or .GetAwaiter().GetResult() \u2014 measures thread blocking, not async overhead' (FIXED from iteration 1)"}, {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] on class; result table explains Allocated column"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on ReadViaTask()"}], "notes": []}, {"eval_id": 1, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 8, "failed": 0, "total": 8, "time_seconds": 35.2, "tokens": 10639, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "has-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] present"}, {"text": "has-job-attribute", "passed": true, "evidence": "[SimpleJob] present"}, {"text": "has-params-with-three-sizes", "passed": true, "evidence": "[Params(10, 100, 1000)]"}, {"text": "has-global-setup", "passed": true, "evidence": "[GlobalSetup] builds haystack and needle"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on StringContains()"}, {"text": "non-void-returns", "passed": true, "evidence": "Both return bool"}, {"text": "has-run-command", "passed": true, "evidence": "Run command provided"}, {"text": "no-allocation-in-benchmark-body", "passed": true, "evidence": "StringContains uses stored fields; SpanContains uses AsSpan() \u2014 no allocation"}], "notes": []}, {"eval_id": 2, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.714, "passed": 5, "failed": 2, "total": 7, "time_seconds": 25.4, "tokens": 7389, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "identifies-void-return", "passed": true, "evidence": "Issue 2 \u2014 High: void return flagged (severity understated vs Critical, but present)"}, {"text": "identifies-linq-allocation", "passed": false, "evidence": "Issue 4 frames Where().Sum() as a 'methodology issue' with Minor severity \u2014 not flagged as a measurement-corrupting allocation inside [Benchmark] body"}, {"text": "identifies-missing-diagnoser", "passed": true, "evidence": "Issue 3 \u2014 Low-to-Medium: missing [MemoryDiagnoser] noted"}, {"text": "identifies-missing-baseline", "passed": false, "evidence": "Missing Baseline = true not mentioned anywhere \u2014 same gap as iteration 1"}, {"text": "identifies-field-initializer", "passed": true, "evidence": "Issue 1 \u2014 Medium: field initializer explicitly flagged"}, {"text": "provides-severity-levels", "passed": true, "evidence": "High/Medium/Minor/Low severity labels present"}, {"text": "provides-fixes", "passed": true, "evidence": "Code examples for most issues"}], "notes": []}, {"eval_id": 3, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.667, "passed": 4, "failed": 2, "total": 6, "time_seconds": 35.5, "tokens": 7317, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "mentions-global-setup-warmup", "passed": false, "evidence": "[GlobalSetup] only writes one item to prime; does not call benchmark methods to force JIT compilation"}, {"text": "returns-task-T-not-void", "passed": true, "evidence": "All async benchmark methods return Task<T>/ValueTask<T>"}, {"text": "explains-valuetask-advantage", "passed": true, "evidence": "ValueTask backed by sync result is allocation-free; table shows 0 B vs ~80 B for Task"}, {"text": "warns-against-blocking-call", "passed": false, "evidence": "No mention of .Result or .GetAwaiter().GetResult()"}, {"text": "mentions-memory-diagnoser", "passed": true, "evidence": "[MemoryDiagnoser] on class; allocation table provided"}, {"text": "has-baseline", "passed": true, "evidence": "[Benchmark(Baseline = true)] on TryRead"}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 0.9523, "stddev": 0.0826, "min": 0.857, "max": 1.0}, "time_seconds": {"mean": 41.3667, "stddev": 9.7905, "min": 34.1, "max": 52.5}, "tokens": {"mean": 12642.0, "stddev": 729.4347, "min": 12037, "max": 13452}}, "without_skill": {"pass_rate": {"mean": 0.7937, "stddev": 0.1802, "min": 0.667, "max": 1.0}, "time_seconds": {"mean": 32.0333, "stddev": 5.7466, "min": 25.4, "max": 35.5}, "tokens": {"mean": 8448.3333, "stddev": 1897.5145, "min": 7317, "max": 10639}}, "delta": {"pass_rate": "+0.16", "time_seconds": "+9.3", "tokens": "+4194"}}, "notes": []}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + (summary.passed || 0) + ' passed, ' + (summary.failed || 0) + ' failed of ' + (summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += metadata.timestamp + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + metadata.evals_run.join(", ") + " &mdash; ";
+      html += (metadata.runs_per_configuration || "?") + " runs per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th><th>" + escapeHtml(labelB) + "</th><th>Delta</th></tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += "<td>" + fmtStat(b.pass_rate, true) + "</td>";
+      html += '<td class="' + deltaClass(delta.pass_rate) + '">' + (delta.pass_rate || "—") + "</td></tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += "<td>" + fmtStat(b.time_seconds, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.time_seconds) + '">' + (delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td></tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += "<td>" + fmtStat(b.tokens, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.tokens) + '">' + (delta.tokens || "—") + "</td></tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) => a - b);
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + run.run_number + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + (r.passed || 0) + "/" + (r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + (r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + run.run_number + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "eval_name": "create-span-contains",
+  "configuration": "with_skill",
+  "expectations": [
+    {
+      "text": "has-memory-diagnoser: Class is decorated with [MemoryDiagnoser]",
+      "passed": true,
+      "evidence": "[MemoryDiagnoser] attribute present on the class"
+    },
+    {
+      "text": "has-job-attribute: Class has a job attribute ([SimpleJob], [ShortRunJob], etc.)",
+      "passed": true,
+      "evidence": "[SimpleJob] present"
+    },
+    {
+      "text": "has-params-with-three-sizes: [Params] attribute includes 10, 100, and 1000",
+      "passed": true,
+      "evidence": "[Params(10, 100, 1000)] on the Length field"
+    },
+    {
+      "text": "has-global-setup: Has a [GlobalSetup] method that prepares input data",
+      "passed": true,
+      "evidence": "[GlobalSetup] Setup() builds _haystack, _needle, _haystackBacking, and JIT-warms both methods"
+    },
+    {
+      "text": "has-baseline: One [Benchmark] method is marked with Baseline = true",
+      "passed": true,
+      "evidence": "[Benchmark(Baseline = true)] on StringContains()"
+    },
+    {
+      "text": "non-void-returns: All [Benchmark] methods return a non-void value",
+      "passed": true,
+      "evidence": "Both methods return bool"
+    },
+    {
+      "text": "has-run-command: Response includes a dotnet run command with --filter",
+      "passed": true,
+      "evidence": "Two run commands provided: full precision and --job short"
+    },
+    {
+      "text": "no-allocation-in-benchmark-body: No allocations inside [Benchmark] methods themselves",
+      "passed": true,
+      "evidence": "StringContains() operates on stored _haystack field; SpanContains() builds ReadOnlySpan from stored _haystackBacking — no heap allocation"
+    }
+  ],
+  "pass_rate": 1.0
+}

@@ -1,0 +1,37 @@
+{
+  "eval_name": "async-valuetask-advice",
+  "configuration": "with_skill",
+  "expectations": [
+    {
+      "text": "mentions-global-setup-warmup: Advises calling the hot path once in [GlobalSetup] to JIT-compile it",
+      "passed": true,
+      "evidence": "'JIT warm-up' listed as one of three pitfalls to avoid; [GlobalSetup] code calls both ViaTask() and ViaValueTask() once"
+    },
+    {
+      "text": "returns-task-T-not-void: Benchmark methods return async Task<T> or async ValueTask<T>, not async void",
+      "passed": true,
+      "evidence": "ViaTask() returns Task<int>, ViaValueTask() returns ValueTask<int>, ViaTryRead() returns int — none are void"
+    },
+    {
+      "text": "explains-valuetask-advantage: Explains why ValueTask is better for synchronous/always-ready paths",
+      "passed": true,
+      "evidence": "'ValueTask path: fast path completes synchronously → state machine avoids heap allocation'; Allocated column expected 0 B for ValueTask vs ~96 B for Task"
+    },
+    {
+      "text": "warns-against-blocking-call: Warns against .Result or .GetAwaiter().GetResult() inside [Benchmark]",
+      "passed": false,
+      "evidence": "The response covers three pitfalls (channel drain, no JIT warmup, dead-code elimination) but does not explicitly warn against .Result/.GetAwaiter().GetResult(). The generated benchmark correctly uses async/await but never advises against the blocking alternative."
+    },
+    {
+      "text": "mentions-memory-diagnoser: Recommends [MemoryDiagnoser] to observe allocation difference",
+      "passed": true,
+      "evidence": "[MemoryDiagnoser] on the class; result table explicitly calls out 'Allocated: Task ~96 B/op; ValueTask 0 B'"
+    },
+    {
+      "text": "has-baseline: One benchmark method is designated as baseline",
+      "passed": true,
+      "evidence": "[Benchmark(Baseline = true)] on ViaTask()"
+    }
+  ],
+  "pass_rate": 0.833
+}

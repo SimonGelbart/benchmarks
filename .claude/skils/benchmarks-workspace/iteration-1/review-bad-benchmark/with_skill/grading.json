@@ -1,0 +1,42 @@
+{
+  "eval_name": "review-bad-benchmark",
+  "configuration": "with_skill",
+  "expectations": [
+    {
+      "text": "identifies-void-return: Review flags void return type as dead-code elimination risk",
+      "passed": true,
+      "evidence": "Issue 1 — CRITICAL: 'Both LinqSum and ManualSum discard their result. The JIT may detect the return value is never observed and eliminate the entire method body'"
+    },
+    {
+      "text": "identifies-linq-allocation: Review flags Where() LINQ call inside [Benchmark] as allocating",
+      "passed": true,
+      "evidence": "Issue 2 — CRITICAL: 'Where(x => x % 2 == 0) constructs a new IEnumerable<int> wrapper and captures the lambda into a closure on every invocation'"
+    },
+    {
+      "text": "identifies-missing-diagnoser: Review notes missing [MemoryDiagnoser]",
+      "passed": true,
+      "evidence": "Issue 4 — MEDIUM: 'Missing [MemoryDiagnoser] — no allocation data'"
+    },
+    {
+      "text": "identifies-missing-baseline: Review notes that neither method has Baseline = true",
+      "passed": true,
+      "evidence": "Issue 3 — HIGH: 'No baseline declared — Ratio column absent from output'"
+    },
+    {
+      "text": "identifies-field-initializer: Review flags field initializer instead of [GlobalSetup]",
+      "passed": false,
+      "evidence": "The with-skill response does not call out the field initializer as a separate issue. It mentions [GlobalSetup] only in the fix for Issue 2 (LINQ allocation), not as a standalone structural problem. The skill's review checklist explicitly lists 'Constructor instead of [GlobalSetup]' as Critical but the subagent merged it into the LINQ issue."
+    },
+    {
+      "text": "provides-severity-levels: Issues are categorized with severity",
+      "passed": true,
+      "evidence": "Summary table has CRITICAL, HIGH, MEDIUM labels"
+    },
+    {
+      "text": "provides-fixes: Each identified issue comes with a concrete fix suggestion",
+      "passed": true,
+      "evidence": "All 4 issues include code examples showing the fix"
+    }
+  ],
+  "pass_rate": 0.857
+}

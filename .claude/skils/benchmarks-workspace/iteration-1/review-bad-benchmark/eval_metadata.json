@@ -1,0 +1,14 @@
+{
+  "eval_id": 2,
+  "eval_name": "review-bad-benchmark",
+  "prompt": "Can you review this benchmark and tell me what's wrong with it? [BadBenchmarks with void returns, LINQ allocation in benchmark body, missing diagnoser, missing baseline, field initializer]",
+  "assertions": [
+    {"name": "identifies-void-return", "description": "Review flags void return type as dead-code elimination risk"},
+    {"name": "identifies-linq-allocation", "description": "Review flags Where() LINQ call inside [Benchmark] as allocating"},
+    {"name": "identifies-missing-diagnoser", "description": "Review notes missing [MemoryDiagnoser]"},
+    {"name": "identifies-missing-baseline", "description": "Review notes that neither method has Baseline = true"},
+    {"name": "identifies-field-initializer", "description": "Review flags field initializer instead of [GlobalSetup]"},
+    {"name": "provides-severity-levels", "description": "Issues are categorized with severity (Critical/High/Medium or equivalent)"},
+    {"name": "provides-fixes", "description": "Each identified issue comes with a concrete fix suggestion"}
+  ]
+}
